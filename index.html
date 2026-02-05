@@ -41,6 +41,68 @@
             font-weight: 400;
         }
 
+        .api-notice {
+            background: #fff9e6;
+            border: 1px solid #ffd700;
+            padding: 16px;
+            margin-bottom: 30px;
+            font-size: 14px;
+            color: #856404;
+        }
+
+        .api-notice a {
+            color: #000;
+            font-weight: 600;
+            text-decoration: underline;
+        }
+
+        .api-setup {
+            background: #f8f9fa;
+            border: 1px solid #e5e5e5;
+            padding: 20px;
+            margin-bottom: 30px;
+        }
+
+        .api-setup h3 {
+            font-size: 16px;
+            font-weight: 500;
+            margin-bottom: 12px;
+        }
+
+        .api-setup input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #d4d4d4;
+            font-size: 14px;
+            font-family: monospace;
+            margin-bottom: 10px;
+        }
+
+        .api-setup input:focus {
+            outline: none;
+            border-color: #000;
+        }
+
+        .api-setup button {
+            padding: 8px 16px;
+            background: #000;
+            color: white;
+            border: none;
+            font-size: 13px;
+            cursor: pointer;
+            margin-right: 8px;
+        }
+
+        .api-setup button:hover {
+            background: #333;
+        }
+
+        .api-setup .small-text {
+            font-size: 12px;
+            color: #666;
+            margin-top: 8px;
+        }
+
         .input-section {
             margin-bottom: 24px;
         }
@@ -97,7 +159,7 @@
             border-color: #000;
         }
 
-        button {
+        button.generate-btn {
             width: 100%;
             padding: 14px;
             background: #000;
@@ -110,15 +172,15 @@
             font-family: inherit;
         }
 
-        button:hover {
+        button.generate-btn:hover {
             background: #333;
         }
 
-        button:active {
+        button.generate-btn:active {
             background: #000;
         }
 
-        button:disabled {
+        button.generate-btn:disabled {
             background: #ccc;
             cursor: not-allowed;
         }
@@ -188,6 +250,20 @@
             display: block;
         }
 
+        .success {
+            background: #f0fdf4;
+            border: 1px solid #86efac;
+            color: #166534;
+            padding: 16px;
+            margin-top: 16px;
+            display: none;
+            font-size: 14px;
+        }
+
+        .success.show {
+            display: block;
+        }
+
         .examples {
             margin-top: 32px;
             padding: 24px;
@@ -253,11 +329,32 @@
         <h1>AI 圖片生成器</h1>
         <p class="subtitle">輸入文字描述，AI 為你創作圖片</p>
 
+        <div class="api-notice">
+            ⚙️ <strong>首次使用需要設置：</strong> 本網站使用 Hugging Face 免費 API。請先取得你的 API Token 並在下方輸入。
+            <a href="https://huggingface.co/settings/tokens" target="_blank">點此取得免費 Token →</a>
+        </div>
+
+        <div class="api-setup">
+            <h3>API 設置</h3>
+            <input 
+                type="text" 
+                id="apiToken" 
+                placeholder="貼上你的 Hugging Face API Token（例如：hf_xxxxxxxxxxxxx）"
+            >
+            <button onclick="saveToken()">儲存 Token</button>
+            <button onclick="clearToken()" style="background: #666;">清除</button>
+            <div class="small-text">
+                Token 會儲存在你的瀏覽器本地，不會上傳到任何地方。
+                <a href="https://huggingface.co/settings/tokens" target="_blank" style="color: #000;">如何取得 Token?</a>
+            </div>
+            <div class="success" id="tokenSuccess">✓ Token 已儲存！現在可以開始生成圖片了。</div>
+        </div>
+
         <div class="input-section">
             <label for="prompt">描述</label>
             <textarea 
                 id="prompt" 
-                placeholder="一隻戴著太空帽的貓咪在月球上散步，背景是地球和星空"
+                placeholder="a cat wearing a space helmet walking on the moon, Earth in background, realistic"
             ></textarea>
         </div>
 
@@ -268,7 +365,6 @@
                     <option value="1024x1024">正方形 (1:1)</option>
                     <option value="1024x1792">直向 (9:16)</option>
                     <option value="1792x1024">橫向 (16:9)</option>
-                    <option value="1536x1024">寬螢幕 (3:2)</option>
                 </select>
             </div>
             <div class="option-group">
@@ -289,33 +385,33 @@
                 <label for="quality">品質</label>
                 <select id="quality">
                     <option value="standard">標準</option>
-                    <option value="high detail">高細節</option>
+                    <option value="high quality">高品質</option>
                     <option value="masterpiece">極致</option>
                 </select>
             </div>
         </div>
 
-        <button id="generateBtn" onclick="generateImage()">生成圖片</button>
+        <button class="generate-btn" id="generateBtn" onclick="generateImage()">生成圖片</button>
 
         <div class="examples">
-            <h3>範例提示詞</h3>
-            <div class="example-item" onclick="useExample('一隻穿著西裝的柴犬坐在辦公桌前工作，窗外是城市夜景')">
+            <h3>範例提示詞（建議使用英文以獲得更好效果）</h3>
+            <div class="example-item" onclick="useExample('a shiba inu dog wearing a suit sitting at office desk, city night view through window, professional')">
                 柴犬上班族
             </div>
-            <div class="example-item" onclick="useExample('魔法森林中的發光蘑菇，夜晚場景，螢火蟲飛舞，夢幻氛圍')">
+            <div class="example-item" onclick="useExample('magical forest with glowing mushrooms, night scene, fireflies, dreamy atmosphere, fantasy art')">
                 魔法森林
             </div>
-            <div class="example-item" onclick="useExample('未來城市的天空花園，懸浮建築，瀑布從空中流下')">
+            <div class="example-item" onclick="useExample('futuristic city sky garden, floating buildings, waterfall from sky, sci-fi style')">
                 未來城市
             </div>
-            <div class="example-item" onclick="useExample('日式庭院，枯山水，清晨陽光，寧靜氛圍')">
+            <div class="example-item" onclick="useExample('japanese zen garden, rock garden, morning sunlight, peaceful atmosphere, minimalist')">
                 日式庭院
             </div>
         </div>
 
         <div class="loading" id="loading">
             <div class="spinner"></div>
-            <p class="loading-text">生成中...</p>
+            <p class="loading-text">生成中，這可能需要 10-30 秒...</p>
         </div>
 
         <div class="error" id="error"></div>
@@ -327,6 +423,39 @@
     </div>
 
     <script>
+        // 檢查是否已有儲存的 Token
+        window.addEventListener('load', function() {
+            const savedToken = localStorage.getItem('hf_token');
+            if (savedToken) {
+                document.getElementById('apiToken').value = savedToken;
+                document.getElementById('tokenSuccess').classList.add('show');
+            }
+        });
+
+        function saveToken() {
+            const token = document.getElementById('apiToken').value.trim();
+            if (!token) {
+                showError('請輸入 API Token');
+                return;
+            }
+            if (!token.startsWith('hf_')) {
+                showError('Token 格式錯誤，應該以 "hf_" 開頭');
+                return;
+            }
+            localStorage.setItem('hf_token', token);
+            document.getElementById('tokenSuccess').classList.add('show');
+            setTimeout(() => {
+                document.getElementById('tokenSuccess').classList.remove('show');
+            }, 3000);
+        }
+
+        function clearToken() {
+            localStorage.removeItem('hf_token');
+            document.getElementById('apiToken').value = '';
+            document.getElementById('tokenSuccess').classList.remove('show');
+            showError('Token 已清除');
+        }
+
         function useExample(text) {
             document.getElementById('prompt').value = text;
         }
@@ -335,8 +464,13 @@
             const prompt = document.getElementById('prompt').value.trim();
             const style = document.getElementById('style').value;
             const quality = document.getElementById('quality').value;
-            const size = document.getElementById('size').value;
+            const token = localStorage.getItem('hf_token');
             
+            if (!token) {
+                showError('請先在上方設置你的 Hugging Face API Token');
+                return;
+            }
+
             if (!prompt) {
                 showError('請輸入圖片描述');
                 return;
@@ -344,9 +478,8 @@
 
             // 組合完整提示詞
             let fullPrompt = prompt;
-            if (style) fullPrompt += `, ${style} style`;
+            if (style) fullPrompt += `, ${style}`;
             if (quality) fullPrompt += `, ${quality}`;
-            fullPrompt += `, size: ${size}`;
 
             // 顯示載入中
             document.getElementById('loading').classList.add('show');
@@ -355,53 +488,53 @@
             document.getElementById('generateBtn').disabled = true;
 
             try {
-                const response = await fetch('https://api.anthropic.com/v1/messages', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'anthropic-version': '2023-06-01'
-                    },
-                    body: JSON.stringify({
-                        model: 'claude-sonnet-4-20250514',
-                        max_tokens: 1024,
-                        messages: [{
-                            role: 'user',
-                            content: `Generate an image: ${fullPrompt}`
-                        }]
-                    })
-                });
+                // 使用 Stable Diffusion 模型
+                const response = await fetch(
+                    'https://api-inference.huggingface.co/models/stabilityai/stable-diffusion-2-1',
+                    {
+                        method: 'POST',
+                        headers: {
+                            'Authorization': `Bearer ${token}`,
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            inputs: fullPrompt,
+                            options: {
+                                wait_for_model: true
+                            }
+                        }),
+                    }
+                );
 
                 if (!response.ok) {
-                    throw new Error(`API 錯誤: ${response.status}`);
+                    if (response.status === 401) {
+                        throw new Error('API Token 無效，請檢查是否正確');
+                    } else if (response.status === 503) {
+                        throw new Error('模型正在載入中，請稍後再試（約1分鐘）');
+                    }
+                    throw new Error(`API 錯誤 ${response.status}`);
                 }
 
-                const data = await response.json();
-                
-                // 尋找圖片內容
-                const imageContent = data.content.find(item => item.type === 'image');
-                
-                if (imageContent && imageContent.source) {
-                    displayImage(imageContent.source.data, imageContent.source.media_type);
-                } else {
-                    throw new Error('API 未返回圖片');
-                }
+                const blob = await response.blob();
+                displayImage(blob);
 
             } catch (error) {
                 console.error('錯誤:', error);
-                showError('生成失敗：' + error.message + '<br><br>提示：此演示需要有效的 API 配置。請參考部署指南設置你的 API 金鑰。');
+                showError('生成失敗：' + error.message);
             } finally {
                 document.getElementById('loading').classList.remove('show');
                 document.getElementById('generateBtn').disabled = false;
             }
         }
 
-        function displayImage(base64Data, mediaType) {
+        function displayImage(blob) {
+            const imageUrl = URL.createObjectURL(blob);
             const imageContainer = document.getElementById('imageContainer');
             imageContainer.innerHTML = `
-                <img src="data:${mediaType};base64,${base64Data}" 
+                <img src="${imageUrl}" 
                      class="generated-image" 
                      alt="AI 生成的圖片">
-                <a href="data:${mediaType};base64,${base64Data}" 
+                <a href="${imageUrl}" 
                    download="ai-generated-image.png" 
                    class="download-link">
                     下載圖片
@@ -414,6 +547,9 @@
             const errorDiv = document.getElementById('error');
             errorDiv.innerHTML = message;
             errorDiv.classList.add('show');
+            setTimeout(() => {
+                errorDiv.classList.remove('show');
+            }, 5000);
         }
 
         // 按 Enter 時生成（Ctrl/Cmd + Enter）
