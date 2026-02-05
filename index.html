@@ -244,6 +244,7 @@
             margin-top: 24px;
             display: none;
             font-size: 14px;
+            line-height: 1.6;
         }
 
         .error.show {
@@ -337,11 +338,12 @@
         <div class="api-setup">
             <h3>API 設置</h3>
             <input 
-                type="text" 
+                type="password" 
                 id="apiToken" 
                 placeholder="貼上你的 Hugging Face API Token（例如：hf_xxxxxxxxxxxxx）"
             >
             <button onclick="saveToken()">儲存 Token</button>
+            <button onclick="testToken()">測試 Token</button>
             <button onclick="clearToken()" style="background: #666;">清除</button>
             <div class="small-text">
                 Token 會儲存在你的瀏覽器本地，不會上傳到任何地方。
@@ -351,7 +353,7 @@
         </div>
 
         <div class="input-section">
-            <label for="prompt">描述</label>
+            <label for="prompt">描述（建議使用英文）</label>
             <textarea 
                 id="prompt" 
                 placeholder="a cat wearing a space helmet walking on the moon, Earth in background, realistic"
@@ -360,11 +362,11 @@
 
         <div class="options">
             <div class="option-group">
-                <label for="size">尺寸</label>
-                <select id="size">
-                    <option value="1024x1024">正方形 (1:1)</option>
-                    <option value="1024x1792">直向 (9:16)</option>
-                    <option value="1792x1024">橫向 (16:9)</option>
+                <label for="model">模型</label>
+                <select id="model">
+                    <option value="stabilityai/stable-diffusion-2-1">Stable Diffusion 2.1</option>
+                    <option value="runwayml/stable-diffusion-v1-5">Stable Diffusion 1.5</option>
+                    <option value="CompVis/stable-diffusion-v1-4">Stable Diffusion 1.4</option>
                 </select>
             </div>
             <div class="option-group">
@@ -386,7 +388,7 @@
                 <select id="quality">
                     <option value="standard">標準</option>
                     <option value="high quality">高品質</option>
-                    <option value="masterpiece">極致</option>
+                    <option value="masterpiece, detailed">極致</option>
                 </select>
             </div>
         </div>
@@ -394,14 +396,14 @@
         <button class="generate-btn" id="generateBtn" onclick="generateImage()">生成圖片</button>
 
         <div class="examples">
-            <h3>範例提示詞（建議使用英文以獲得更好效果）</h3>
-            <div class="example-item" onclick="useExample('a shiba inu dog wearing a suit sitting at office desk, city night view through window, professional')">
+            <h3>範例提示詞（點擊使用）</h3>
+            <div class="example-item" onclick="useExample('a shiba inu dog wearing a suit sitting at office desk, city night view through window, professional photography')">
                 柴犬上班族
             </div>
-            <div class="example-item" onclick="useExample('magical forest with glowing mushrooms, night scene, fireflies, dreamy atmosphere, fantasy art')">
+            <div class="example-item" onclick="useExample('magical forest with glowing mushrooms, night scene, fireflies flying, dreamy atmosphere, fantasy art')">
                 魔法森林
             </div>
-            <div class="example-item" onclick="useExample('futuristic city sky garden, floating buildings, waterfall from sky, sci-fi style')">
+            <div class="example-item" onclick="useExample('futuristic city sky garden, floating buildings, waterfall from sky, sci-fi style, detailed')">
                 未來城市
             </div>
             <div class="example-item" onclick="useExample('japanese zen garden, rock garden, morning sunlight, peaceful atmosphere, minimalist')">
@@ -411,7 +413,7 @@
 
         <div class="loading" id="loading">
             <div class="spinner"></div>
-            <p class="loading-text">生成中，這可能需要 10-30 秒...</p>
+            <p class="loading-text">生成中，這可能需要 20-60 秒...<br>第一次使用模型可能需要更長時間</p>
         </div>
 
         <div class="error" id="error"></div>
@@ -449,6 +451,52 @@
             }, 3000);
         }
 
+        async function testToken() {
+            const token = document.getElementById('apiToken').value.trim() || localStorage.getItem('hf_token');
+            
+            if (!token) {
+                showError('請先輸入 Token');
+                return;
+            }
+
+            document.getElementById('loading').classList.add('show');
+            
+            try {
+                const response = await fetch(
+                    'https://api-inference.huggingface.co/models/stabilityai/stable-diffusion-2-1',
+                    {
+                        method: 'POST',
+                        headers: {
+                            'Authorization': `Bearer ${token}`,
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            inputs: 'test',
+                        }),
+                    }
+                );
+
+                document.getElementById('loading').classList.remove('show');
+
+                if (response.status === 401 || response.status === 403) {
+                    showError('❌ Token 無效或權限不足<br><br>請確認：<br>1. Token 是否正確複製<br>2. Token 類型是否為 "Read" 或 "Write"<br>3. 前往 <a href="https://huggingface.co/settings/tokens" target="_blank" style="color: #c53030; text-decoration: underline;">Hugging Face</a> 重新檢查');
+                } else if (response.status === 503) {
+                    showError('⏳ 模型正在載入中（這是正常的）<br>請等待 1-2 分鐘後再試一次生成圖片');
+                } else if (response.ok) {
+                    showError('✅ Token 有效！可以開始生成圖片了');
+                    document.getElementById('error').style.background = '#f0fdf4';
+                    document.getElementById('error').style.borderColor = '#86efac';
+                    document.getElementById('error').style.color = '#166534';
+                } else {
+                    showError(`⚠️ 未知錯誤（狀態碼: ${response.status}）`);
+                }
+
+            } catch (error) {
+                document.getElementById('loading').classList.remove('show');
+                showError('❌ 連線錯誤：' + error.message + '<br><br>可能原因：<br>1. 網路連線問題<br>2. 瀏覽器阻擋了請求（CORS）<br>3. Hugging Face API 暫時無法使用');
+            }
+        }
+
         function clearToken() {
             localStorage.removeItem('hf_token');
             document.getElementById('apiToken').value = '';
@@ -464,6 +512,7 @@
             const prompt = document.getElementById('prompt').value.trim();
             const style = document.getElementById('style').value;
             const quality = document.getElementById('quality').value;
+            const model = document.getElementById('model').value;
             const token = localStorage.getItem('hf_token');
             
             if (!token) {
@@ -481,6 +530,9 @@
             if (style) fullPrompt += `, ${style}`;
             if (quality) fullPrompt += `, ${quality}`;
 
+            console.log('生成提示詞:', fullPrompt);
+            console.log('使用模型:', model);
+
             // 顯示載入中
             document.getElementById('loading').classList.add('show');
             document.getElementById('result').classList.remove('show');
@@ -488,9 +540,8 @@
             document.getElementById('generateBtn').disabled = true;
 
             try {
-                // 使用 Stable Diffusion 模型
                 const response = await fetch(
-                    'https://api-inference.huggingface.co/models/stabilityai/stable-diffusion-2-1',
+                    `https://api-inference.huggingface.co/models/${model}`,
                     {
                         method: 'POST',
                         headers: {
@@ -500,27 +551,44 @@
                         body: JSON.stringify({
                             inputs: fullPrompt,
                             options: {
-                                wait_for_model: true
+                                wait_for_model: true,
+                                use_cache: false
                             }
                         }),
                     }
                 );
 
+                console.log('API 回應狀態:', response.status);
+
                 if (!response.ok) {
-                    if (response.status === 401) {
-                        throw new Error('API Token 無效，請檢查是否正確');
+                    if (response.status === 401 || response.status === 403) {
+                        throw new Error('API Token 無效或權限不足。請檢查 Token 設置。');
                     } else if (response.status === 503) {
-                        throw new Error('模型正在載入中，請稍後再試（約1分鐘）');
+                        throw new Error('模型正在載入中，請等待 1-2 分鐘後重試。這是正常現象。');
+                    } else if (response.status === 500) {
+                        throw new Error('伺服器錯誤。請嘗試更換模型或稍後再試。');
                     }
-                    throw new Error(`API 錯誤 ${response.status}`);
+                    throw new Error(`API 錯誤 (${response.status}): ${await response.text()}`);
                 }
 
                 const blob = await response.blob();
+                console.log('收到圖片，大小:', blob.size);
+                
+                if (blob.size < 100) {
+                    throw new Error('生成的圖片太小，可能發生錯誤。請重試。');
+                }
+
                 displayImage(blob);
 
             } catch (error) {
-                console.error('錯誤:', error);
-                showError('生成失敗：' + error.message);
+                console.error('生成錯誤:', error);
+                let errorMessage = '生成失敗：' + error.message;
+                
+                if (error.message.includes('Failed to fetch')) {
+                    errorMessage += '<br><br>💡 <strong>可能的解決方法：</strong><br>1. 點擊上方「測試 Token」按鈕檢查設置<br>2. 確認網路連線正常<br>3. 嘗試更換不同的模型<br>4. 清除瀏覽器快取後重試<br>5. 使用無痕模式開啟網站';
+                }
+                
+                showError(errorMessage);
             } finally {
                 document.getElementById('loading').classList.remove('show');
                 document.getElementById('generateBtn').disabled = false;
@@ -533,7 +601,8 @@
             imageContainer.innerHTML = `
                 <img src="${imageUrl}" 
                      class="generated-image" 
-                     alt="AI 生成的圖片">
+                     alt="AI 生成的圖片"
+                     onload="console.log('圖片載入成功')">
                 <a href="${imageUrl}" 
                    download="ai-generated-image.png" 
                    class="download-link">
@@ -547,9 +616,9 @@
             const errorDiv = document.getElementById('error');
             errorDiv.innerHTML = message;
             errorDiv.classList.add('show');
-            setTimeout(() => {
-                errorDiv.classList.remove('show');
-            }, 5000);
+            errorDiv.style.background = '#fff5f5';
+            errorDiv.style.borderColor = '#feb2b2';
+            errorDiv.style.color = '#c53030';
         }
 
         // 按 Enter 時生成（Ctrl/Cmd + Enter）
